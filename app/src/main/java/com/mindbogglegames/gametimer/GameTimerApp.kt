@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -113,6 +114,8 @@ fun TimerScreen(
         timer.isRunning -> Running
         else -> Color.White
     }
+    // The ring only redraws when a state it reads changes, so a plain value would leave it stuck.
+    val progress by rememberUpdatedState((elapsed.toFloat() / timer.targetMs).coerceIn(0f, 1f))
     val tapLabel = stringResource(if (timer.isRunning) R.string.stop else R.string.start)
 
     Box(
@@ -125,7 +128,7 @@ fun TimerScreen(
             },
     ) {
         CircularProgressIndicator(
-            progress = { (elapsed.toFloat() / timer.targetMs).coerceIn(0f, 1f) },
+            progress = { progress },
             modifier = Modifier.fillMaxSize().padding(4.dp),
             colors = ProgressIndicatorDefaults.colors(
                 indicatorColor = if (over) Over else Running,

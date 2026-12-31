@@ -4,7 +4,9 @@ import android.app.AlarmManager
 import android.content.Intent
 import android.os.Vibrator
 import android.view.WindowManager
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,7 +17,10 @@ import androidx.compose.ui.test.swipeRight
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,10 +28,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = WATCH)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
@@ -60,6 +67,26 @@ class MainActivityTest {
         app.onNodeWithText("Resume").performClick()
         pass(2)
         app.onNodeWithText("0:07").assertIsDisplayed()
+    }
+
+    @Test fun `ring fills as the turn runs`() {
+        tapScreen()
+        pass(90)
+        // Three quarters of the way to the target: filled at 6 o'clock, not yet at 11 o'clock.
+        assertTrue(ringIsFilledAt(degrees = 180))
+        assertFalse(ringIsFilledAt(degrees = 330))
+        pass(28)
+        assertTrue(ringIsFilledAt(degrees = 330))
+    }
+
+    /** Whether the ring is green at an angle, clockwise from the top. */
+    private fun ringIsFilledAt(degrees: Int): Boolean {
+        val pixels = app.onRoot().captureToImage().toPixelMap()
+        val centre = pixels.width / 2f
+        val radius = centre - 16 // 4 dp of padding and half the 8 dp stroke, at 2 pixels per dp
+        val angle = Math.toRadians(degrees - 90.0)
+        return pixels[(centre + radius * cos(angle)).toInt(), (centre + radius * sin(angle)).toInt()]
+            .green > 0.5f
     }
 
     @Test fun `buzzes at the target and shows time over`() {
